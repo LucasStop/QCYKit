@@ -100,8 +100,13 @@ extension QCYPacket {
 
     public static func ancNormal() -> QCYPacket { ancSetting(.normal) }
     public static func ancAdaptive() -> QCYPacket { ancSetting(.ancAdaptive) }
-    public static func ancIndoor() -> QCYPacket { ancSetting(.ancIndoor) }
-    public static func ancCommuting() -> QCYPacket { ancSetting(.ancCommuting) }
+    public static func ancIndoor(level: UInt8 = 3) -> QCYPacket { ancSetting(.anc(.indoor, level: level)) }
+    public static func ancCommuting(level: UInt8 = 3) -> QCYPacket { ancSetting(.anc(.commuting, level: level)) }
+    public static func ancNoisy(level: UInt8 = 3) -> QCYPacket { ancSetting(.anc(.noisy, level: level)) }
+    public static func ancAntiWind() -> QCYPacket { ancSetting(.ancAntiWind) }
+    public static func anc(_ subMode: QCYANCSubMode, level: UInt8 = 3) -> QCYPacket {
+        ancSetting(.anc(subMode, level: level))
+    }
     public static func transparencyVocal() -> QCYPacket { ancSetting(.transparencyVocal) }
 
     public static func transparency(level: UInt8) -> QCYPacket {

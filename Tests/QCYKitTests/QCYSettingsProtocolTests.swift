@@ -24,6 +24,8 @@ final class QCYSettingsProtocolTests: XCTestCase {
             SceneCase(packet: .ancAdaptive(), expectedScene: .ancAdaptive, fixture: "qcy-anc-adaptive"),
             SceneCase(packet: .ancIndoor(), expectedScene: .ancIndoor, fixture: "qcy-anc-indoor"),
             SceneCase(packet: .ancCommuting(), expectedScene: .ancCommuting, fixture: "qcy-anc-commuting"),
+            SceneCase(packet: .ancNoisy(), expectedScene: .ancNoisy, fixture: "qcy-anc-noisy"),
+            SceneCase(packet: .ancAntiWind(), expectedScene: .ancAntiWind, fixture: "qcy-anc-anti-wind"),
             SceneCase(packet: .transparencyVocal(), expectedScene: .transparencyVocal,
                       fixture: "qcy-transparency-vocal"),
             SceneCase(packet: .transparency(level: 3), expectedScene: .transparency(level: 3),
@@ -41,6 +43,45 @@ final class QCYSettingsProtocolTests: XCTestCase {
             state.apply(decoded)
             XCTAssertEqual(state.ancScene, item.expectedScene, item.fixture)
         }
+    }
+
+    func testANCSubModesDepthLevelsClampAndInspection() {
+        for subMode in [QCYANCSubMode.indoor, .commuting, .noisy] {
+            XCTAssertTrue(subMode.hasDepthLevels)
+            for level: UInt8 in 1...3 {
+                let scene = QCYANScene.anc(subMode, level: level)
+                XCTAssertEqual(scene.mode, 0x01)
+                XCTAssertEqual(scene.subScene, subMode.rawValue)
+                XCTAssertEqual(scene.noiseValue, level - 1)
+                XCTAssertEqual(scene.ancSubMode, subMode)
+                XCTAssertEqual(scene.ancLevel, level)
+                XCTAssertFalse(scene.isTransparencyVocalEnhanced)
+                XCTAssertNil(scene.transparencyLevel)
+            }
+            XCTAssertEqual(QCYANScene.anc(subMode, level: 0).noiseValue, 0x00)
+            XCTAssertEqual(QCYANScene.anc(subMode, level: 9).noiseValue, 0x02)
+            XCTAssertEqual(Array(QCYPacket.anc(subMode, level: 2).encoded()),
+                           [0xFF, 0x05, 0x17, 0x03, 0x01, subMode.rawValue, 0x01])
+        }
+
+        for fixed in [QCYANCSubMode.antiWind, .adaptive] {
+            XCTAssertFalse(fixed.hasDepthLevels)
+            let scene = QCYANScene.anc(fixed, level: 3)
+            XCTAssertEqual(scene.noiseValue, 0x00)
+            XCTAssertEqual(scene.ancSubMode, fixed)
+            XCTAssertNil(scene.ancLevel)
+        }
+
+        XCTAssertNil(QCYANScene.normal.ancSubMode)
+        XCTAssertNil(QCYANScene.normal.ancLevel)
+        XCTAssertTrue(QCYANScene.transparencyVocal.isTransparencyVocalEnhanced)
+        XCTAssertNil(QCYANScene.transparencyVocal.transparencyLevel)
+        XCTAssertFalse(QCYANScene.transparency(level: 4).isTransparencyVocalEnhanced)
+        XCTAssertEqual(QCYANScene.transparency(level: 4).transparencyLevel, 4)
+
+        let unknown = QCYANScene(mode: 0x01, subScene: 0x09, noiseValue: 0x00)
+        XCTAssertNil(unknown.ancSubMode)
+        XCTAssertNil(unknown.ancLevel)
     }
 
     func testTransparencyLevelClampsToMeasuredRange() {
