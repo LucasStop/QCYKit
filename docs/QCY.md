@@ -107,14 +107,18 @@ O fone **não manda** o retrato sozinho em toda conexão: na primeira sonda mand
 Capturado sobre o app oficial da QCY (`ATT Write Command 0x52` em `1001`/handle `0x0015`, notificações `0x1B` em `1002`/handle `0x0017`, leitura/escrita de gestos em `000D`/handle `0x001A`):
 
 #### Cenas de ANC (`0x17`, `ff 05 17 03 M A B`)
+Medido via PacketLogger sobre o app oficial da QCY (2026-11-28, corrigindo a inversão anterior entre Indoor e Commuting):
+
 | Cena | Parâmetros `[M, A, B]` | Observação |
 |---|---|---|
 | Normal (desligado) | `02 00 00` | — |
-| ANC adaptativo | `01 05 00` | — |
-| ANC Indoor | `01 02 02` | — |
-| ANC Commuting | `01 01 00` | — |
-| Transparência com vocal | `03 02 00` | — |
-| Transparência sem vocal | `03 01 LL` | `LL` de `01` a `06` |
+| ANC Indoor (Quiet environment) | `01 01 00`..`02` | 3 níveis: `00` (1), `01` (2), `02` (3) |
+| ANC Commuting (Very noisy environment) | `01 02 00`..`02` | 3 níveis: `00` (1), `01` (2), `02` (3) |
+| ANC Noisy (Noisy environment) | `01 03 00`..`02` | 3 níveis: `00` (1), `01` (2), `02` (3) |
+| ANC Anti-wind noise | `01 04 00` | nível fixo |
+| ANC adaptativo | `01 05 00` | nível fixo |
+| Transparência com vocal | `03 02 00` | nível fixo |
+| Transparência sem vocal | `03 01 LL` | `LL` de `01` a `06` (níveis 1 a 6) |
 
 #### Ajustes e som (`0x16`, `0x14`, `0x1D`, `0x2C`, `0x22`)
 | Ajuste | Quadro de escrita | Resposta (`0xFE`) | Valores medidos |
